@@ -5,6 +5,7 @@ STAGING=v12.0-rc3
 . "$(dirname "$0")/../common.sh"
 
 install $WINE_DEPS
+setup_cache
 fix_perl
 
 wget -qO- --no-check-certificate \

@@ -1,6 +1,7 @@
 #!/bin/sh
 PACKAGE=librewolf
-# Source repo tracks the latest release (162.0.1-1 at last check); build main.
+# Upstream moved off GitLab (frozen at 149); codeberg mirrors librewolf.dev.
+# Main tracks the latest release (162.0.1-1 at last check).
 . "$(dirname "$0")/../common.sh"
 
 install alsa-dev autoconf bash binutils boost-1.92-dev clang compiletc coreutils \
@@ -12,6 +13,7 @@ install alsa-dev autoconf bash binutils boost-1.92-dev clang compiletc coreutils
     openssl-dev patchelf pcsc-lite-dev perl5 pixman-dev pulseaudio-dev python3.14 \
     rust sane-dev sdl2-dev squashfs-tools sstrip submitqc tar unixODBC-dev xz \
     Xorg-7.7-3d-dev p7zip gnupg
+setup_cache
 fix_moz_env
 fix_perl
 [ -e /lib64 ] || sudo ln -s /lib /lib64
@@ -26,14 +28,17 @@ python3 -m ensurepip
 python3 -m pip install pyyaml
 
 git clone --depth 1 --recurse-submodules --shallow-submodules \
-    https://gitlab.com/librewolf-community/browser/source.git librewolf-source
+    https://codeberg.org/librewolf/source.git librewolf-source
 cd librewolf-source
-make dir
-cd librewolf-*/
+# Fetch + patch the Firefox tree first so we can edit its mozconfig.
+lw_dir="librewolf-$(make version)-$(make release)"
+make "$lw_dir"
+cd "$lw_dir"
 sed -i 's/^ac_add_options --enable-bootstrap/#&/; s/^ac_add_options --enable-optimize/#&/' mozconfig
 cat >> mozconfig <<EOF
 
 ac_add_options --enable-optimize="-O3 -march=$MARCH"
+ac_add_options --with-ccache=/tmp/bin/sccache
 ac_add_options --disable-debug-symbols
 ac_add_options --disable-elf-hack
 ac_add_options --enable-lto=full
@@ -61,5 +66,5 @@ make package
 
 staging=$(mktemp -d)
 mkdir -p "$staging/usr/local"
-tar -xJf librewolf-*/obj-x86_64-pc-linux-gnu/dist/*.tar.xz -C "$staging/usr/local"
+tar -xJf librewolf-*.en-US.*.tar.xz -C "$staging/usr/local"
 package_tcz "$staging" librewolf

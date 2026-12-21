@@ -16,6 +16,7 @@ JOBS=$(nproc 2>/dev/null || echo 4)
 TC_RELEASE=17.1
 TC_KERNEL=6.18.35-tinycore64
 LLVM_MINGW=20261215
+SCCACHE=0.22.0
 
 if [ -f /usr/share/doc/tc/release.txt ]; then
     tc_version=$(cat /usr/share/doc/tc/release.txt)
@@ -50,6 +51,22 @@ OPTFLAGS_O3="-O3 -march=$MARCH -fmerge-all-constants -fno-semantic-interposition
 
 install() { tce-load -lwi "$@"; }
 
+# Compiler cache for every build. The workflow mounts .cache/sccache at
+# /cache/sccache and persists it with actions/cache; without the mount
+# (local run) it just caches inside the workdir for that run.
+setup_cache() {
+    mkdir -p /tmp/bin "${SCCACHE_DIR:=/cache/sccache}" 2>/dev/null || SCCACHE_DIR=$WORKDIR/sccache
+    mkdir -p "$SCCACHE_DIR"
+    wget -qO- --no-check-certificate \
+        "https://github.com/mozilla/sccache/releases/download/v$SCCACHE/sccache-v$SCCACHE-x86_64-unknown-linux-musl.tar.gz" \
+        | tar -xz --strip-components=1 -C /tmp/bin "sccache-v$SCCACHE-x86_64-unknown-linux-musl/sccache"
+    chmod +x /tmp/bin/sccache
+    SCCACHE_CACHE_SIZE=${SCCACHE_CACHE_SIZE:-2G}
+    CC="sccache gcc" CXX="sccache g++" RUSTC_WRAPPER=sccache
+    PATH="/tmp/bin:$PATH"
+    export SCCACHE_DIR SCCACHE_CACHE_SIZE CC CXX RUSTC_WRAPPER PATH
+}
+
 WORKDIR=$(mktemp -d)
 cd "$WORKDIR"
 
@@ -67,6 +84,7 @@ package_tcz() {
     mkdir -p /output
     mv -f "/tmp/$name.tcz" "/output/$name.tcz"
     ls -lh "/output/$name.tcz"
+    sccache --show-stats 2>/dev/null | head -20 || true
 }
 
 # Mozilla/UXP builds want GNU tar/xz in /bin and gcc libs under /usr/lib.
@@ -87,7 +105,7 @@ fetch_llvm_mingw() {
     export PATH
 }
 
-WINE_DEPS="alsa-dev autoconf bash binutils clang compiletc coreutils ffmpeg7-dev fontconfig-dev freetype-dev gettext-dev git gnutls38-dev gstreamer-dev gst-plugins-base-dev krb5-dev libgphoto2-dev libpcap-dev libpulseaudio libusb-dev libva22-dev libvulkan-dev libXext-dev libxshmfence-dev openal-dev opencl-headers openssl-dev pcsc-lite-dev perl5 pulseaudio-dev python3.14 sane-dev sdl2-dev squashfs-tools sstrip submitqc unixODBC-dev Xorg-7.7-3d-dev"
+WINE_DEPS="alsa-dev autoconf bash binutils clang compiletc coreutils ffmpeg7-dev fontconfig-dev freetype-dev gettext-dev git gnutls38-dev gstreamer-dev gst-plugins-base-dev krb5-dev libgphoto2-dev libpcap-dev libpulseaudio libusb-dev libva22-dev libvulkan-dev libXext-dev libxshmfence-dev openal-dev ocl-icd-dev opencl-headers openssl-dev pcsc-lite-dev perl5 pulseaudio-dev python3.14 sane-dev sdl2-dev squashfs-tools sstrip submitqc unixODBC-dev Xorg-7.7-3d-dev"
 
 # build_wine <extra configure args...> ; run from the wine source dir.
 build_wine() {

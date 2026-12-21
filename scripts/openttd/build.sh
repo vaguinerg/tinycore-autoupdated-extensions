@@ -5,6 +5,7 @@ VERSION=16.0
 
 install cmake compiletc curl-dev icu79-dev fontconfig-dev freetype-dev git liblzma-dev opus-dev \
     sdl2-dev squashfs-tools sstrip submitqc Xorg-7.7-3d-dev
+setup_cache
 
 git clone --depth 1 --branch "$VERSION" https://github.com/OpenTTD/OpenTTD
 CFLAGS="$OPTFLAGS -flto" CXXFLAGS="$OPTFLAGS -flto" \

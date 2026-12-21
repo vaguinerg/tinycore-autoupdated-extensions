@@ -14,7 +14,7 @@ Currently built for **alderlake** only (add an arch to the matrix in
 | Wine (Staging) | 12.0-rc3 | `-Ofast` broken, uses `-O3` |
 | Wine (TKG) | master (12.0-rc2) | same as Wine |
 | Wine (CachyOS) | 11.0_20261203 | same as Wine |
-| LibreWolf | main (162.0.1-1) | |
+| LibreWolf | 162.0.1-1 (main) | |
 
 Versions live at the top of each `scripts/<package>/build.sh`.
 Wine-TKG and LibreWolf build their upstream `main`/`master`, so their
@@ -29,6 +29,13 @@ version is whatever was current when the workflow ran.
   Artifacts are the `.tcz` plus a separate log artifact; the workflow
   never commits back to the repo, and a failed build fails the job
   (no empty artifacts).
+
+## Cache
+
+Every build compiles through sccache (C/C++/Rust) and reuses the
+tce-load downloads, both persisted between runs with `actions/cache`
+keyed by arch + package + build script hash. The first run of a
+package is cold; rebuilds after small changes reuse most objects.
 
 ## Updating
 

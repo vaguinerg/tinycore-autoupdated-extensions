@@ -4,6 +4,7 @@ VERSION=1.29.0
 . "$(dirname "$0")/../common.sh"
 
 install compiletc curl jq libffi-dev openssl python3.14 squashfs-tools sstrip submitqc upx
+setup_cache
 
 wget -qO- --no-check-certificate \
     "https://github.com/micropython/micropython/releases/download/v$VERSION/micropython-$VERSION.tar.xz" | tar -xJ

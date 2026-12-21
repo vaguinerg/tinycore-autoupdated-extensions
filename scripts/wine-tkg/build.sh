@@ -4,6 +4,7 @@ PACKAGE=wine-tkg
 . "$(dirname "$0")/../common.sh"
 
 install $WINE_DEPS
+setup_cache
 
 git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/Kron4ek/wine-tkg
 cd wine-tkg
