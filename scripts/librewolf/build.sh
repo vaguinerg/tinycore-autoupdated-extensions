@@ -47,9 +47,7 @@ ac_add_options --without-wasm-sandboxed-libraries
 ac_add_options --disable-bootstrap
 ac_add_options --disable-dbus
 ac_add_options --disable-necko-wifi
-ac_add_options --enable-ffmpeg
 ac_add_options --enable-alsa
-ac_add_options --with-system-ffi
 ac_add_options --with-system-gbm
 ac_add_options --with-system-libdrm
 ac_add_options --with-system-zlib
