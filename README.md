@@ -1,57 +1,49 @@
-## Maximum Performance TinyCore Packages
+# Maximum Performance TinyCore Packages
 
-### Flags
+TinyCore `.tcz` extensions compiled with aggressive optimization flags,
+built by GitHub Actions inside the `docker-tinycore` image.
+Currently built for **alderlake** only (add an arch to the matrix in
+`.github/workflows/build.yaml` to build for more).
 
-- **`-Ofast`**  
-  Enables all `-O3` optimizations plus unsafe math and standard-breaking transforms (e.g., assumes no NaNs or signed overflow).
+## Packages
 
-- **`-fmerge-all-constants`**  
-  Deduplicates identical constants (arrays, strings, etc.) across translation units to reduce size and improve cache efficiency.
+| Package | Version | Notes |
+|---|---|---|
+| MicroPython | 1.29.0 | |
+| OpenTTD | 16.0 | |
+| Wine (Staging) | 12.0-rc3 | `-Ofast` broken, uses `-O3` |
+| Wine (TKG) | master (12.0-rc2) | same as Wine |
+| Wine (CachyOS) | 11.0_20261203 | same as Wine |
+| Pale Moon | 35.1.0 | `-Ofast` broken, uses `-O3` |
+| Basilisk | 2026.11.01 | |
+| LibreWolf | main (162.0.1-1) | |
 
-- **`-fno-semantic-interposition`**  
-  Assumes symbols are not replaced at runtime, allowing cross-module inlining and better optimization of function calls and globals.
+Versions live at the top of each `scripts/<package>/build.sh`.
+Wine-TKG and LibreWolf build their upstream `main`/`master`, so their
+version is whatever was current when the workflow ran.
 
-- **`-ftree-vectorize`**  
-  Enables vectorization at the GIMPLE tree level for both loops and straight-line code, using SIMD instructions where possible.
+## Layout
 
-- **`-fipa-pta`**  
-  Performs whole-program pointer analysis across functions to improve alias detection and unlock more aggressive optimization.
+- `scripts/common.sh` — everything shared: TinyCore release/kernel,
+  fake `uname`, mirror, optimization flags, `.tcz` packaging, Wine build.
+- `scripts/<package>/build.sh` — only that package's version, deps and build.
+- `.github/workflows/build.yaml` — one matrix job per package.
+  Artifacts are the `.tcz` plus a separate log artifact; the workflow
+  never commits back to the repo, and a failed build fails the job
+  (no empty artifacts).
 
-- **`-funroll-loops`**  
-  Fully unrolls loops with constant bounds to remove loop control overhead and increase ILP (instruction-level parallelism).
+## Updating
 
-- **`-floop-nest-optimize`**  
-  Enables Pluto-based loop restructuring using ISL to improve cache locality and expose parallelism. Experimental.
+- Package: bump `VERSION` in its `build.sh`.
+- TinyCore: when the docker image moves to a new release, update
+  `TC_RELEASE` and `TC_KERNEL` in `scripts/common.sh` together.
+  `TC_KERNEL` must exist as `alsa-modules-<kernel>.tcz` in the mirror,
+  otherwise `tce-load` aborts before installing anything.
+  The scripts check the image's release and fail early on mismatch.
 
----
+## Flags
 
-### Warning
-
-These flags prioritize **performance** over **portability** and **standards compliance**.
-
-## Package Optimization Summary
-
-| Package        | Version  | Notes                                                                                 |
-|----------------|----------|---------------------------------------------------------------------------------------|
-| MicroPython    | 1.25.0   |                                                                                       |
-| Wine (Staging) | 11.0-rc4    |  `-Ofast` broken: `-O3` <br>`x86-64-v4`  broken: `Ignored`  |
-| Wine (TKG) | 10.17    |  Same as wine  |
-| Wine (CachyOS) | 10.0_20251023    |  Same as wine  |
-| OpenTTD        | Main     |  `x86-64-v4`  broken: `Ignored`                                                       |
-| PaleMoon       | 33.8.0r2 |  `x86-64-v4`, `-Ofast`, alll broken                                                   |
-
-## Supported CPU Architectures
-The binaries are currently compiled and available as artifacts for the following processors:
-| Level               | Enabled SIMD extensions                                          | Since                                                  |
-|---------------------|------------------------------------------------------------------|--------------------------------------------------------|
-| **x86-64**          | MMX, SSE, SSE2                                                   | AMD64, K8, Prescott                                    |
-| **x86-64-v2**       | SSE3, SSE4                                                       | Nehalem, Silvermont, Bulldozer, Jaguar, Nano, Eden "C" |
-| **x86-64-v3**       | AVX, AVX2, FMA                                                   | Haswell, Gracemont, Excavator, QEMU 7.2+               |
-| **x86-64-v4**       | AVX512                                                           | Skylake-X, Zen 4                                       |
-
-
-## Aditional CPU Architectures
-Feel free to send a pr with [your cpu type](https://gcc.gnu.org/onlinedocs/gcc/x86-Options.html)
-| Arch              | Features                                                                                                                 |
-|-------------------|--------------------------------------------------------------------------------------------------------------------------|
-| **alderlake**     | MOVBE, MMX, SSE, SSE2, SSE3, SSSE3, SSE4.1, SSE4.2, POPCNT, AES, PREFETCHW, PCLMUL, RDRND, XSAVE, XSAVEC, XSAVES,<br>XSAVEOPT, FSGSBASE, PTWRITE, RDPID, SGX, GFNI-SSE, CLWB, MOVDIRI, MOVDIR64B, WAITPKG, ADCX, AVX, AVX2, BMI, BMI2, F16C,<br>FMA, LZCNT, PCONFIG, PKU, VAES, VPCLMULQDQ, SERIALIZE, HRESET, KL, WIDEKL, AVX-VNNI, UINTR, VXIFMA, AVXVNNIINT8,<br> AVXNECONVERT and CMPCCXADD  |
+`-Ofast -march=<arch> -fmerge-all-constants -fno-semantic-interposition
+-ftree-vectorize -fipa-pta -funroll-loops -floop-nest-optimize`,
+plus LTO where it works. These prioritize performance over portability
+and standards compliance (`-Ofast` assumes no NaNs / signed overflow).

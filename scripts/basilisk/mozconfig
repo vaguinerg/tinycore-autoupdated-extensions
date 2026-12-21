@@ -1,49 +1,34 @@
-# Clear this if not a 64bit build
+# Basilisk on TinyCore. $MARCH is exported by scripts/common.sh.
 _BUILD_64=1
-
-# Set GTK Version to 2 or 3
 _GTK_VERSION=3
 
-# Set Basilisk version to date timestamp
-export BASILISK_VERSION=1
-
-# Standard build options for Pale Moon
 ac_add_options --enable-application=basilisk
 ac_add_options --enable-default-toolkit=cairo-gtk$_GTK_VERSION
 ac_add_options --enable-devtools
+ac_add_options --disable-official-branding
+export MOZILLA_OFFICIAL=1
+
+ac_add_options --enable-optimize="-O3 -w -march=$MARCH -fipa-pta -funroll-loops -floop-nest-optimize"
+ac_add_options --enable-jemalloc
+ac_add_options --enable-strip
 ac_add_options --enable-pie
+ac_add_options --with-pthreads
+ac_add_options --enable-av1
+ac_add_options --enable-jxl
+ac_add_options --enable-gamepad
+ac_add_options --enable-update-channel=release
 
-# webrtc requires npapi, npapi is not compiling
-ac_add_options --disable-webrtc
-
-# Avoid errors
 ac_add_options --disable-precompiled-startupcache
 ac_add_options --disable-dbus
 ac_add_options --disable-pulseaudio
 ac_add_options --disable-npapi
 ac_add_options --disable-gconf
-
-# Standard build options for Basilisk
-ac_add_options --enable-application=basilisk
-ac_add_options --enable-optimize="-O3 -w"
-ac_add_options --enable-default-toolkit=cairo-gtk$_GTK_VERSION
-ac_add_options --enable-jemalloc
-ac_add_options --enable-strip
-ac_add_options --enable-devtools
-ac_add_options --enable-av1
-ac_add_options --enable-jxl
-ac_add_options --enable-gamepad
-ac_add_options --enable-pie
-ac_add_options --enable-update-channel=release
+ac_add_options --disable-webrtc
 ac_add_options --disable-tests
 ac_add_options --disable-debug
 ac_add_options --disable-necko-wifi
 ac_add_options --disable-updater
-ac_add_options --with-pthreads
-ac_add_options --disable-official-branding
-
-export MOZILLA_OFFICIAL=1
 
 ac_add_options --x-libraries=/usr/lib
-
 export MOZ_PKG_SPECIAL=gtk$_GTK_VERSION
+mk_add_options AUTOCLOBBER=1

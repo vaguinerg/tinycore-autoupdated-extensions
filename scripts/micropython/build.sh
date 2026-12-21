@@ -1,55 +1,23 @@
-echo http://mirror.math.princeton.edu/pub/tinycorelinux/ > /opt/tcemirror
-MARCH="$1"
+#!/bin/sh
+PACKAGE=micropython
+VERSION=1.29.0
+. "$(dirname "$0")/../common.sh"
 
-if [ -z "$MARCH" ]; then
-  echo "Missing -march argument"
-  exit 1
-fi
+install compiletc curl jq libffi-dev openssl python3.14 squashfs-tools sstrip submitqc upx
 
-echo "Building with -march=$MARCH"
-
-sudo rm -f /bin/uname
-echo '#!/bin/busybox ash
-case "$1" in
-  -r)
-    echo "6.12.11-tinycore64"
-    ;;
-  -m)
-    echo "x86_64"
-    ;;
-  -s)
-  echo "Linux"
-  ;;
-  -v)
-  echo "#1 SMP Sun Jan 26 16:50:13 UTC 2025"
-  ;;
-  *)
-    echo "6.12.11-tinycore64"
-    ;;
-esac' | sudo tee /bin/uname > /dev/null
-sudo chmod +x /bin/uname
-tce-load -lwi compiletc libffi-dev python3.9 squashfs-tools jq upx submitqc curl sstrip libffi-dev openssl
-
-workdir=$(mktemp -d)
-cd $workdir
-version=1.27.0
-
-wget --no-check-certificate -O- https://github.com/micropython/micropython/releases/download/v$version/micropython-$version.tar.xz | tar -xJ
-cd micropython-$version/ports/unix/
-sed -i '/^COPT ?= -Os$/d' Makefile
-sed -i 's/-Os//g' Makefile
-
-#for some reason, the first make with cflags causes error. you need to compile with just "make" then pass the flags
-make
+wget -qO- --no-check-certificate \
+    "https://github.com/micropython/micropython/releases/download/v$VERSION/micropython-$VERSION.tar.xz" | tar -xJ
+cd "micropython-$VERSION/ports/unix"
+sed -i '/^COPT ?= -Os$/d; s/-Os//g' Makefile
+# First plain make, then clean: passing CFLAGS on a virgin tree errors out.
+make -j"$JOBS"
 make clean
-export LDFLAGS="-Wl,-O2,--as-needed,--sort-common -flto -fuse-linker-plugin"
-export CFLAGS="-fopt-info-vec-optimized -fmerge-all-constants -fno-semantic-interposition -ftree-vectorize -fipa-pta -funroll-loops -floop-nest-optimize -Ofast -march=$MARCH -flto"
-export CXXFLAGS="-fopt-info-vec-optimized -fmerge-all-constants -fno-semantic-interposition -ftree-vectorize -fipa-pta -funroll-loops -floop-nest-optimize -Ofast -march=$MARCH -flto"
-make V=1 -j4
-bindir=$(mktemp -d)
-mkdir -p $bindir/usr/local/bin/
-mv build-standard/micropython $bindir/usr/local/bin/
-sstrip -z $bindir/usr/local/bin/micropython
-mksquashfs $bindir micropython.tcz
-sudo submitqc --nonet --blocksize=65536 micropython.tcz
-mv -f micropython.tcz /output
+CFLAGS="$OPTFLAGS -flto" CXXFLAGS="$OPTFLAGS -flto" \
+LDFLAGS="-Wl,-O2,--as-needed,--sort-common -flto -fuse-linker-plugin" \
+    make V=1 -j"$JOBS"
+
+staging=$(mktemp -d)
+mkdir -p "$staging/usr/local/bin"
+mv build-standard/micropython "$staging/usr/local/bin/"
+sstrip -z "$staging/usr/local/bin/micropython"
+package_tcz "$staging" micropython
