@@ -23,7 +23,7 @@ jobs:
       matrix:
         # Add an arch here to build for it too; alderlake only for now.
         march: [alderlake]
-        package: [micropython, openttd, wine, wine-tkg, wine-cachyos, palemoon, basilisk, librewolf]
+        package: [micropython, openttd, wine, wine-tkg, wine-cachyos, librewolf]
     name: ${{ matrix.package }} (${{ matrix.march }})
     steps:
       - uses: actions/checkout@v7
