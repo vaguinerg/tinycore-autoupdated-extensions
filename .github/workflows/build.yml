@@ -29,12 +29,13 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Restore compiler and download cache
-        uses: actions/cache@v6
+        id: cache
+        uses: actions/cache/restore@v6
         with:
           path: |
             .cache/sccache
             .cache/tce
-          key: ${{ matrix.march }}-${{ matrix.package }}-${{ hashFiles('scripts/common.sh', format('scripts/{0}/build.sh', matrix.package)) }}
+          key: ${{ matrix.march }}-${{ matrix.package }}-${{ hashFiles('scripts/common.sh', format('scripts/{0}/build.sh', matrix.package)) }}-${{ github.run_id }}
           restore-keys: |
             ${{ matrix.march }}-${{ matrix.package }}-
 
@@ -49,6 +50,17 @@ jobs:
             ghcr.io/innovarew/docker-tinycore:main \
             sh /scripts/${{ matrix.package }}/build.sh ${{ matrix.march }} \
             2>&1 | tee ${{ matrix.march }}-${{ matrix.package }}.log
+
+      # Save even when the build fails: sccache objects are valid
+      # individually, so a failed run still warms the next one.
+      - name: Save compiler and download cache
+        if: always() && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            .cache/sccache
+            .cache/tce
+          key: ${{ steps.cache.outputs.cache-primary-key }}
 
       - name: Upload .tcz
         uses: actions/upload-artifact@v7
