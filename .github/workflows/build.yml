@@ -1,0 +1,53 @@
+name: Build TinyCore extensions
+
+on:
+  push:
+    paths: ["scripts/**", ".github/workflows/build.yaml"]
+  pull_request:
+    paths: ["scripts/**", ".github/workflows/build.yaml"]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        # Add an arch here to build for it too; alderlake only for now.
+        march: [alderlake]
+        package: [micropython, openttd, wine, wine-tkg, wine-cachyos, palemoon, basilisk, librewolf]
+    name: ${{ matrix.package }} (${{ matrix.march }})
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build ${{ matrix.package }} for ${{ matrix.march }}
+        run: |
+          mkdir -p output
+          docker run --rm \
+            -v "$PWD/scripts:/scripts" \
+            -v "$PWD/output:/output" \
+            ghcr.io/innovarew/docker-tinycore:main \
+            sh /scripts/${{ matrix.package }}/build.sh ${{ matrix.march }} \
+            2>&1 | tee ${{ matrix.march }}-${{ matrix.package }}.log
+
+      - name: Upload .tcz
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.march }}-${{ matrix.package }}
+          path: output/${{ matrix.package }}.tcz
+          if-no-files-found: error
+
+      - name: Upload log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.march }}-${{ matrix.package }}-log
+          path: ${{ matrix.march }}-${{ matrix.package }}.log
