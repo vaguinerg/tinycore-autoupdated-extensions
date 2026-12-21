@@ -61,6 +61,9 @@ ac_add_options --with-system-jpeg
 ac_add_options --with-system-libvpx
 EOF
 cd ..
+# mach wraps the compiler itself via --with-ccache; the CC/CXX/RUSTC_WRAPPER
+# from setup_cache would double-wrap (sccache sccache gcc) and break configure.
+unset CC CXX RUSTC_WRAPPER
 make build
 make package
 
