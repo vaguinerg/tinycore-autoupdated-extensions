@@ -3,7 +3,7 @@ PACKAGE=librewolf
 # Source repo tracks the latest release (162.0.1-1 at last check); build main.
 . "$(dirname "$0")/../common.sh"
 
-install alsa-dev autoconf bash binutils boost-1.92-dev cbindgen clang compiletc coreutils \
+install alsa-dev autoconf bash binutils boost-1.92-dev clang compiletc coreutils \
     curl findutils fontconfig-dev freetype-dev ffmpeg7-dev gettext-dev git gnutls38-dev \
     gstreamer-dev gst-plugins-base-dev gtk3-dev krb5-dev libaom-dev libdrm-dev libEGL-dev \
     libevent-dev libffi-dev libgphoto2-dev libjpeg-turbo-dev libpcap-dev libpng-dev \
@@ -13,9 +13,15 @@ install alsa-dev autoconf bash binutils boost-1.92-dev cbindgen clang compiletc 
     rust sane-dev sdl2-dev squashfs-tools sstrip submitqc tar unixODBC-dev xz \
     Xorg-7.7-3d-dev p7zip gnupg
 fix_moz_env
-sudo cp /usr/local/bin/perl /usr/bin/perl
+fix_perl
 [ -e /lib64 ] || sudo ln -s /lib /lib64
 [ -e /etc/ssl ] || sudo ln -s /usr/local/etc/ssl /etc/ssl
+# TinyCore's cbindgen 0.27 is too old for current Firefox (>= 0.29.1).
+mkdir -p /tmp/bin
+wget -qO /tmp/bin/cbindgen --no-check-certificate \
+    https://github.com/mozilla/cbindgen/releases/download/0.29.4/cbindgen-ubuntu22.04
+chmod +x /tmp/bin/cbindgen
+PATH="/tmp/bin:$PATH"; export PATH
 python3 -m ensurepip
 python3 -m pip install pyyaml
 

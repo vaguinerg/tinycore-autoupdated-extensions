@@ -3,7 +3,7 @@ PACKAGE=openttd
 VERSION=16.0
 . "$(dirname "$0")/../common.sh"
 
-install cmake compiletc curl-dev fontconfig-dev freetype-dev git liblzma-dev opus-dev \
+install cmake compiletc curl-dev icu79-dev fontconfig-dev freetype-dev git liblzma-dev opus-dev \
     sdl2-dev squashfs-tools sstrip submitqc Xorg-7.7-3d-dev
 
 git clone --depth 1 --branch "$VERSION" https://github.com/OpenTTD/OpenTTD

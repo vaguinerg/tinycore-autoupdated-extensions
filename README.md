@@ -14,8 +14,6 @@ Currently built for **alderlake** only (add an arch to the matrix in
 | Wine (Staging) | 12.0-rc3 | `-Ofast` broken, uses `-O3` |
 | Wine (TKG) | master (12.0-rc2) | same as Wine |
 | Wine (CachyOS) | 11.0_20261203 | same as Wine |
-| Pale Moon | 35.1.0 | `-Ofast` broken, uses `-O3` |
-| Basilisk | 2026.11.01 | |
 | LibreWolf | main (162.0.1-1) | |
 
 Versions live at the top of each `scripts/<package>/build.sh`.

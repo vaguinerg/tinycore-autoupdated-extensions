@@ -77,9 +77,12 @@ fix_moz_env() {
     [ -e /usr/lib/gcc ] || sudo ln -s /usr/local/lib/gcc /usr/lib/gcc
 }
 
+# Wine staging/autogen hardcode /usr/bin/perl (shebang of tools/make_requests).
+fix_perl() { sudo cp /usr/local/bin/perl /usr/bin/perl; }
+
 fetch_llvm_mingw() {
     wget -qO- --no-check-certificate \
-        "https://github.com/mstorsjo/llvm-mingw/releases/download/$LLVM_MINGW/llvm-mingw-$LLVM_MINGW-ucrt-ubuntu-22.04-x86_64.tar.xz" | tar -xJ
+        "https://github.com/mstorsjo/llvm-mingw/releases/download/$LLVM_MINGW/llvm-mingw-$LLVM_MINGW-ucrt-ubuntu-22.04-x86_64.tar.xz" | tar -xJ -C "$WORKDIR"
     PATH="$WORKDIR/llvm-mingw-$LLVM_MINGW-ucrt-ubuntu-22.04-x86_64/bin:$PATH"
     export PATH
 }
@@ -91,8 +94,7 @@ build_wine() {
     # ca-certificates live under /usr/local in TinyCore.
     sed -i 's#/etc/ssl/certs/ca-certificates.crt#/usr/local/etc/ssl/certs/ca-certificates.crt#' dlls/crypt32/unixlib.c
     sed -i 's#/usr/share/ca-certificates/ca-bundle.crt#/usr/local/etc/ssl/ca-bundle.crt#' dlls/crypt32/unixlib.c
-    # tools/make_requests and staging hardcode /usr/bin/perl.
-    sudo cp /usr/local/bin/perl /usr/bin/perl
+    fix_perl
     [ -e /lib64 ] || sudo ln -s /lib /lib64
     [ -e /usr/lib/gcc ] || sudo ln -s /usr/local/lib/gcc /usr/lib/gcc
     fetch_llvm_mingw
