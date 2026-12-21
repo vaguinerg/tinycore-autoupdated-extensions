@@ -2,9 +2,9 @@ name: Build TinyCore extensions
 
 on:
   push:
-    paths: ["scripts/**", ".github/workflows/build.yaml"]
+    paths: ["scripts/**", ".github/workflows/build.yml"]
   pull_request:
-    paths: ["scripts/**", ".github/workflows/build.yaml"]
+    paths: ["scripts/**", ".github/workflows/build.yml"]
   workflow_dispatch:
 
 concurrency:
@@ -28,12 +28,24 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Restore compiler and download cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            .cache/sccache
+            .cache/tce
+          key: ${{ matrix.march }}-${{ matrix.package }}-${{ hashFiles('scripts/common.sh', format('scripts/{0}/build.sh', matrix.package)) }}
+          restore-keys: |
+            ${{ matrix.march }}-${{ matrix.package }}-
+
       - name: Build ${{ matrix.package }} for ${{ matrix.march }}
         run: |
-          mkdir -p output
+          mkdir -p output .cache/sccache .cache/tce
           docker run --rm \
             -v "$PWD/scripts:/scripts" \
             -v "$PWD/output:/output" \
+            -v "$PWD/.cache/sccache:/cache/sccache" \
+            -v "$PWD/.cache/tce:/tmp/tce/optional" \
             ghcr.io/innovarew/docker-tinycore:main \
             sh /scripts/${{ matrix.package }}/build.sh ${{ matrix.march }} \
             2>&1 | tee ${{ matrix.march }}-${{ matrix.package }}.log
