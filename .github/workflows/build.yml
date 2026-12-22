@@ -21,8 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Add an arch here to build for it too; alderlake only for now.
-        march: [alderlake]
+        march: [alderlake, x86-64]
         package: [micropython, openttd, wine, wine-tkg, wine-cachyos, librewolf]
     name: ${{ matrix.package }} (${{ matrix.march }})
     steps:
